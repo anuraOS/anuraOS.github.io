@@ -150,6 +150,9 @@ window.addEventListener("load", async () => {
 	swShared.anura = anura;
 	swShared.sh = new anura.fs.Shell();
 	async function initComlink() {
+		const controller = navigator.serviceWorker.controller;
+		if (!controller) return;
+
 		const { port1, port2 } = new MessageChannel();
 
 		const msg = {
@@ -159,9 +162,9 @@ window.addEventListener("load", async () => {
 
 		comlink.expose(swShared, port1);
 
-		navigator.serviceWorker.controller!.postMessage(msg, [port2]);
+		controller.postMessage(msg, [port2]);
 		if (swShared.anura)
-			navigator.serviceWorker.controller!.postMessage({
+			controller.postMessage({
 				anura_target: "anura.nohost.set",
 			});
 	}

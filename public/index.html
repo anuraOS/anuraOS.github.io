@@ -137,5 +137,65 @@
 		<!-- prod only ^ -->
 	</head>
 
-	<body></body>
+	<body>
+		<div
+			id="startup-status"
+			style="
+				position: fixed;
+				inset: 0;
+				z-index: 2147483647;
+				display: grid;
+				place-items: center;
+				padding: 24px;
+				box-sizing: border-box;
+				background: #000;
+				color: #fff;
+				font: 16px monospace;
+				white-space: pre-wrap;
+				overflow: auto;
+			"
+		>
+			Starting AnuraOS...
+		</div>
+		<script>
+			(() => {
+				const status = document.getElementById("startup-status");
+				let completed = false;
+
+				function showStartupError(reason) {
+					if (completed) return;
+
+					const message =
+						reason instanceof Error
+							? (reason.stack ?? reason.message)
+							: String(reason);
+					status.textContent = `AnuraOS failed to start:\n${message}`;
+					status.style.placeItems = "start";
+					status.style.paddingTop = "24px";
+				}
+
+				window.addEventListener("error", (event) => {
+					showStartupError(event.error ?? event.message);
+				});
+				window.addEventListener("unhandledrejection", (event) => {
+					showStartupError(event.reason);
+				});
+				document.addEventListener(
+					"anura-boot-completed",
+					() => {
+						completed = true;
+						status.remove();
+					},
+					{ once: true },
+				);
+
+				setTimeout(() => {
+					if (!completed && status.textContent === "Starting AnuraOS...") {
+						status.textContent =
+							"AnuraOS is still starting. If this message remains, reload and share this screen.";
+					}
+				}, 15000);
+			})();
+		</script>
+	</body>
 </html>
