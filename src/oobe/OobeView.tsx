@@ -370,11 +370,12 @@ async function installx86(tracker = document.getElementById("tracker")) {
 			const assigned = i;
 			i++;
 
-			fetch(anura.config.x86[x86image].rootfs[assigned])
+			const chunkUrl = anura.config.x86[x86image].rootfs[assigned];
+			fetch(chunkUrl)
 				.then(async (response) => {
 					if (response.status !== 200) {
 						console.error("Status code bad on chunk " + assigned);
-						console.error(anura.config.x86[x86image].rootfs[assigned]);
+						console.error(chunkUrl);
 						console.error("Finished " + doneSoFar + " chunks before error");
 						anura.notifications.add({
 							title: "bad chunk on x86 download",
@@ -386,7 +387,12 @@ async function installx86(tracker = document.getElementById("tracker")) {
 						});
 						return;
 					}
-					files[assigned] = await response.blob();
+					const chunk = await response.blob();
+					files[assigned] = chunkUrl.endsWith(".gz")
+						? await new Response(
+								chunk.stream().pipeThrough(new DecompressionStream("gzip")),
+							).blob()
+						: chunk;
 					limit++;
 					doneSoFar++;
 					tracker!.innerHTML = `Downloading x86 rootfs. Chunk ${doneSoFar}/${anura.config.x86[x86image].rootfs.length} done`;
